@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#2b1b4a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="เกมงูตัวอ้วนน่ารัก แนว endless runner คุมด้วยการปัดนิ้ว" />
+    <title>งูอ้วนวิ่ง! · Chubby Snake Run</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🐍</text></svg>" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game" aria-label="เกมงูอ้วนวิ่ง" role="img"></canvas>
+
+      <!-- ปุ่มมุมจอ -->
+      <div id="corner-buttons">
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="เปิด/ปิดเสียง">🔊</button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="หยุดเกม" hidden>⏸</button>
+      </div>
+
+      <!-- หน้าเมนูเริ่มเกม -->
+      <div id="overlay-menu" class="overlay">
+        <div class="panel">
+          <div class="logo-snake">🐍</div>
+          <h1>งูอ้วนวิ่ง!</h1>
+          <p class="tagline">กินให้อ้วน วิ่งให้ไกล อย่าชนนะ</p>
+          <button id="btn-play" class="big-btn" type="button">เริ่มเล่น</button>
+          <div class="how-to">
+            <div class="how-row"><span class="gesture">⬅️➡️</span><span>ปัดซ้าย–ขวา เปลี่ยนเลน</span></div>
+            <div class="how-row"><span class="gesture">⬆️</span><span>ปัดขึ้น กระโดดข้าม</span></div>
+            <div class="how-row"><span class="gesture">⬇️</span><span>ปัดลง มุดลอด</span></div>
+            <div class="how-row"><span class="gesture">👇👇</span><span>ปัดลงสองครั้ง = พุ่งพลังพุง</span></div>
+          </div>
+          <p class="best" id="menu-best"></p>
+        </div>
+      </div>
+
+      <!-- หน้าจอพัก -->
+      <div id="overlay-pause" class="overlay" hidden>
+        <div class="panel">
+          <h2>พักก่อน~</h2>
+          <button id="btn-resume" class="big-btn" type="button">เล่นต่อ</button>
+          <button id="btn-quit" class="text-btn" type="button">กลับหน้าแรก</button>
+        </div>
+      </div>
+
+      <!-- หน้าจอจบเกม -->
+      <div id="overlay-over" class="overlay" hidden>
+        <div class="panel">
+          <div class="logo-snake" id="over-face">😵</div>
+          <h2 id="over-title">โอ๊ย! ชนแล้ว</h2>
+          <div class="score-grid">
+            <div><span class="label">คะแนน</span><strong id="over-score">0</strong></div>
+            <div><span class="label">สูงสุด</span><strong id="over-best">0</strong></div>
+            <div><span class="label">ระยะทาง</span><strong id="over-dist">0 ม.</strong></div>
+            <div><span class="label">อ้วนสุด</span><strong id="over-fat">0</strong></div>
+          </div>
+          <p class="new-best" id="over-newbest" hidden>🎉 สถิติใหม่!</p>
+          <button id="btn-again" class="big-btn" type="button">เล่นอีกครั้ง</button>
+          <button id="btn-home" class="text-btn" type="button">กลับหน้าแรก</button>
+        </div>
+      </div>
+
+      <!-- ขอให้หมุนจอกลับ: เกมนี้ออกแบบมาสำหรับแนวตั้ง -->
+      <div id="overlay-rotate" class="overlay" hidden>
+        <div class="panel">
+          <div class="logo-snake">📱</div>
+          <h2>หมุนจอเป็นแนวตั้งนะ</h2>
+          <p class="tagline">งูอ้วนวิ่งได้สนุกที่สุดตอนถือมือถือตั้งขึ้น</p>
+        </div>
+      </div>
+
+      <!-- ป้ายบอกท่าที่ทำ (ขึ้นวูบเดียว) -->
+      <div id="toast"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
