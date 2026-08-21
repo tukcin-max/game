@@ -1,0 +1,19 @@
+{
+  "name": "chubby-snake-run",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "เกมงูตัวอ้วนน่ารัก แนว endless runner เล่นบนมือถือด้วยการปัดนิ้ว",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.4"
+  }
+}
