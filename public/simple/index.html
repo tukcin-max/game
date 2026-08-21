@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#12241c" />
+    <meta name="description" content="เกมงูคลาสสิกง่ายๆ เล่นได้ทั้งคอมและมือถือ" />
+    <title>เกมงูง่ายๆ · Simple Snake</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🐍</text></svg>" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: #12241c;
+        color: #e8f5ec;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 16px;
+        touch-action: none;
+        overscroll-behavior: none;
+      }
+      h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+      #scoreboard {
+        display: flex;
+        gap: 20px;
+        font-variant-numeric: tabular-nums;
+        font-size: 0.95rem;
+        color: #9fd3b4;
+      }
+      #scoreboard b { color: #e8f5ec; }
+      #stage { position: relative; }
+      canvas {
+        display: block;
+        width: min(90vw, 90vh - 120px, 420px);
+        height: min(90vw, 90vh - 120px, 420px);
+        background: #182f25;
+        border: 2px solid #2f5c46;
+        border-radius: 10px;
+        image-rendering: pixelated;
+      }
+      #overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 16px;
+        text-align: center;
+        background: rgba(9, 20, 15, 0.82);
+        border-radius: 10px;
+      }
+      #overlay[hidden] { display: none; }
+      #overlay-title { font-size: 1.2rem; font-weight: 700; }
+      #overlay-text { font-size: 0.9rem; color: #9fd3b4; margin: 0; line-height: 1.6; }
+      button {
+        font: inherit;
+        font-weight: 600;
+        color: #12241c;
+        background: #6ee7a4;
+        border: 0;
+        border-radius: 999px;
+        padding: 10px 22px;
+        cursor: pointer;
+      }
+      button:active { transform: scale(0.97); }
+      #hint { font-size: 0.8rem; color: #7fb99a; text-align: center; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <h1>🐍 เกมงูง่ายๆ</h1>
+    <div id="scoreboard">
+      <span>คะแนน <b id="score">0</b></span>
+      <span>สูงสุด <b id="best">0</b></span>
+    </div>
+
+    <div id="stage">
+      <canvas id="board" width="400" height="400"></canvas>
+      <div id="overlay">
+        <div id="overlay-title">พร้อมเล่นหรือยัง?</div>
+        <p id="overlay-text">กินแอปเปิ้ลให้ตัวยาวขึ้น<br />อย่าชนกำแพงหรือชนตัวเอง</p>
+        <button id="start-btn" type="button">เริ่มเกม</button>
+      </div>
+    </div>
+
+    <p id="hint">คอม: ลูกศร / WASD · เว้นวรรค = หยุดชั่วคราว<br />มือถือ: ปัดนิ้วเพื่อเปลี่ยนทิศ</p>
+
+    <script>
+      const GRID = 20; // ช่องต่อด้าน
+      const CELL = 20; // พิกเซลต่อช่อง (canvas 400x400)
+      const START_SPEED = 160; // มิลลิวินาทีต่อก้าว
+      const MIN_SPEED = 70;
+      const BEST_KEY = 'simple-snake-best';
+
+      const canvas = document.getElementById('board');
+      const ctx = canvas.getContext('2d');
+      const scoreEl = document.getElementById('score');
+      const bestEl = document.getElementById('best');
+      const overlay = document.getElementById('overlay');
+      const overlayTitle = document.getElementById('overlay-title');
+      const overlayText = document.getElementById('overlay-text');
+      const startBtn = document.getElementById('start-btn');
+
+      let snake, dir, nextDir, food, score, best, speed, timer, state;
+
+      function loadBest() {
+        try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; }
+      }
+      function saveBest(value) {
+        try { localStorage.setItem(BEST_KEY, String(value)); } catch { /* ไม่มีที่เก็บก็ไม่เป็นไร */ }
+      }
+
+      function placeFood() {
+        const free = [];
+        for (let y = 0; y < GRID; y++) {
+          for (let x = 0; x < GRID; x++) {
+            if (!snake.some((s) => s.x === x && s.y === y)) free.push({ x, y });
+          }
+        }
+        food = free[Math.floor(Math.random() * free.length)] || null;
+      }
+
+      function reset() {
+        snake = [
+          { x: 8, y: 10 },
+          { x: 7, y: 10 },
+          { x: 6, y: 10 },
+        ];
+        dir = { x: 1, y: 0 };
+        nextDir = dir;
+        score = 0;
+        speed = START_SPEED;
+        placeFood();
+        scoreEl.textContent = '0';
+      }
+
+      function start() {
+        reset();
+        state = 'playing';
+        overlay.hidden = true;
+        clearInterval(timer);
+        timer = setInterval(step, speed);
+        draw();
+      }
+
+      function gameOver() {
+        state = 'over';
+        clearInterval(timer);
+        if (score > best) {
+          best = score;
+          bestEl.textContent = String(best);
+          saveBest(best);
+        }
+        overlayTitle.textContent = 'จบเกม!';
+        overlayText.innerHTML = `ได้ ${score} คะแนน<br />สูงสุด ${best} คะแนน`;
+        startBtn.textContent = 'เล่นอีกครั้ง';
+        overlay.hidden = false;
+      }
+
+      function togglePause() {
+        if (state === 'playing') {
+          state = 'paused';
+          clearInterval(timer);
+          overlayTitle.textContent = 'พักก่อน';
+          overlayText.textContent = 'กดปุ่มหรือเว้นวรรคเพื่อเล่นต่อ';
+          startBtn.textContent = 'เล่นต่อ';
+          overlay.hidden = false;
+        } else if (state === 'paused') {
+          state = 'playing';
+          overlay.hidden = true;
+          timer = setInterval(step, speed);
+        }
+      }
+
+      function step() {
+        dir = nextDir;
+        const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+        // ชนกำแพง
+        if (head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID) return gameOver();
+        // ชนตัวเอง (หางช่องสุดท้ายกำลังจะขยับออกไป ยกเว้นตอนกินอาหาร)
+        const ate = food && head.x === food.x && head.y === food.y;
+        const body = ate ? snake : snake.slice(0, -1);
+        if (body.some((s) => s.x === head.x && s.y === head.y)) return gameOver();
+
+        snake.unshift(head);
+        if (ate) {
+          score += 10;
+          scoreEl.textContent = String(score);
+          placeFood();
+          // เร็วขึ้นทีละนิดทุกครั้งที่กิน
+          const next = Math.max(MIN_SPEED, START_SPEED - Math.floor(score / 10) * 4);
+          if (next !== speed) {
+            speed = next;
+            clearInterval(timer);
+            timer = setInterval(step, speed);
+          }
+        } else {
+          snake.pop();
+        }
+        draw();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // ลายตาราง
+        ctx.fillStyle = '#1d3a2c';
+        for (let y = 0; y < GRID; y++) {
+          for (let x = 0; x < GRID; x++) {
+            if ((x + y) % 2 === 0) ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+          }
+        }
+
+        // อาหาร
+        if (food) {
+          ctx.fillStyle = '#ff6b6b';
+          ctx.beginPath();
+          ctx.arc(food.x * CELL + CELL / 2, food.y * CELL + CELL / 2, CELL * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // ตัวงู
+        snake.forEach((seg, i) => {
+          ctx.fillStyle = i === 0 ? '#b6f5cf' : '#6ee7a4';
+          ctx.fillRect(seg.x * CELL + 1, seg.y * CELL + 1, CELL - 2, CELL - 2);
+        });
+      }
+
+      function turn(x, y) {
+        // ห้ามกลับหลังทันที
+        if (dir.x + x === 0 && dir.y + y === 0) return;
+        nextDir = { x, y };
+      }
+
+      const KEYS = {
+        ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+        w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0],
+      };
+
+      document.addEventListener('keydown', (e) => {
+        const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        if (key === ' ') {
+          e.preventDefault();
+          if (state === 'idle' || state === 'over') start();
+          else togglePause();
+          return;
+        }
+        const move = KEYS[key];
+        if (!move) return;
+        e.preventDefault();
+        if (state === 'playing') turn(move[0], move[1]);
+      });
+
+      // ปัดนิ้วบนมือถือ
+      let touchStart = null;
+      canvas.addEventListener('touchstart', (e) => {
+        touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }, { passive: true });
+      canvas.addEventListener('touchend', (e) => {
+        if (!touchStart || state !== 'playing') return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - touchStart.x;
+        const dy = t.clientY - touchStart.y;
+        touchStart = null;
+        if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+        if (Math.abs(dx) > Math.abs(dy)) turn(dx > 0 ? 1 : -1, 0);
+        else turn(0, dy > 0 ? 1 : -1);
+      }, { passive: true });
+
+      startBtn.addEventListener('click', () => {
+        if (state === 'paused') togglePause();
+        else start();
+      });
+
+      // เริ่มต้น
+      best = loadBest();
+      bestEl.textContent = String(best);
+      state = 'idle';
+      reset();
+      draw();
+    </script>
+  </body>
+</html>

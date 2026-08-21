@@ -41,16 +41,21 @@ self.addEventListener('fetch', (event) => {
 
   // เปิดหน้าเกม: เอาของใหม่ก่อน ถ้าเน็ตล่มค่อยหยิบจากแคช
   if (request.mode === 'navigate') {
+    // หน้าอื่น (เช่น /simple/) มีแคชของตัวเอง ไม่ทับ shell ของหน้าหลัก
+    const isRoot = url.pathname === '/' || url.pathname.endsWith('/index.html');
     event.respondWith(
       (async () => {
+        const cache = await caches.open(CACHE);
         try {
           const fresh = await fetch(request);
-          const cache = await caches.open(CACHE);
-          void cache.put('./index.html', fresh.clone());
+          void cache.put(isRoot ? './index.html' : request, fresh.clone());
           return fresh;
         } catch {
-          const cache = await caches.open(CACHE);
-          return (await cache.match('./index.html')) ?? (await cache.match('./')) ?? Response.error();
+          return (
+            (await cache.match(request)) ??
+            (isRoot ? ((await cache.match('./index.html')) ?? (await cache.match('./'))) : undefined) ??
+            Response.error()
+          );
         }
       })(),
     );
