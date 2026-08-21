@@ -323,6 +323,16 @@ overlays.showMenu(saveData.best, saveData.bestDistance);
 overlays.setSoundIcon(sfx.isMuted);
 loop.start();
 
+// ลงทะเบียน service worker เฉพาะ production — เปิดเกมได้แม้ไม่มีเน็ต
+// และทำให้ติดตั้งลงหน้าจอโฮมแล้วเล่นเหมือนแอปได้ (ตอน dev ไม่ลง เพราะจะกวน HMR)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+      /* ลงทะเบียนไม่ได้ก็เล่นออนไลน์ได้ตามปกติ */
+    });
+  });
+}
+
 // ปลดล็อกเสียงตอนแตะจอครั้งแรก (นโยบาย autoplay)
 const unlockOnce = () => {
   sfx.unlock();
